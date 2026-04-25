@@ -1,0 +1,270 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model time_slots {
+  id                   String                 @id @default(uuid())
+  name                 String
+  startTime            String                 @map("start_time")
+  endTime              String                 @map("end_time")
+  days                 Int[]
+  isActive             Boolean                @default(true) @map("is_active")
+  populateMessage      String?                @map("populate_message")
+  ownerId              String                 @map("owner_id")
+  createdAt            DateTime               @default(now()) @map("created_at")
+  updatedAt            DateTime               @updatedAt @map("updated_at")
+  users                users                  @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  food_items           food_items[]
+  food_item_categories food_item_categories[]
+  combos               combos[]
+
+  @@index([ownerId])
+  @@index([isActive])
+}
+
+model food_item_categories {
+  id              String      @id @default(uuid())
+  externalId      String      @map("external_id")
+  category        String
+  priority        Int         @default(0)
+  isVisible       Boolean     @default(true)
+  timeSlotId      String?     @map("time_slot_id")
+  populateMessage String?     @map("populate_message")
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+  ownerId         String      @map("owner_id")
+  users           users       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  time_slots      time_slots? @relation(fields: [timeSlotId], references: [id], onDelete: SetNull)
+  food_items      food_items[]
+
+  @@unique([externalId, ownerId], map: "food_item_categories_cat_id_owner_id_key")
+  @@index([ownerId])
+  @@index([ownerId, priority])
+  @@index([timeSlotId])
+}
+
+model food_item_prices {
+  id         String     @id
+  label      String
+  amount     Decimal    @db.Decimal(10, 2)
+  currency   String     @default("INR")
+  createdAt  DateTime   @default(now()) @map("created_at")
+  updatedAt  DateTime   @map("updated_at")
+  foodItemId String     @map("food_item_id")
+  food_items food_items @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
+
+  @@unique([foodItemId, label])
+  @@index([foodItemId])
+}
+
+model food_items {
+  id                   String                @id
+  name                 String
+  description          String?
+  type                 FoodType
+  thumbnailUrl         String?               @map("thumbnail_url")
+  priority             Int                   @default(500)
+  isVisible            Boolean               @default(true)
+  timeSlotId           String?               @map("time_slot_id")
+  populateMessage      String?               @map("populate_message")
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime
+  ownerId              String                @map("owner_id")
+  categoryId           String?               @map("category_id")
+  food_item_prices     food_item_prices[]
+  food_item_categories food_item_categories? @relation(fields: [categoryId], references: [id])
+  time_slots           time_slots?           @relation(fields: [timeSlotId], references: [id], onDelete: SetNull)
+  users                users                 @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  combo_items          combo_items[]
+
+  @@index([categoryId, priority])
+  @@index([isVisible])
+  @@index([ownerId])
+  @@index([timeSlotId])
+}
+
+model combos {
+  id            String      @id @default(uuid())
+  name          String
+  description   String?
+  price         Decimal     @db.Decimal(10, 2)
+  originalPrice Decimal?    @db.Decimal(10, 2) @map("original_price")
+  imageUrl      String?     @map("image_url")
+  isActive      Boolean     @default(true) @map("is_active")
+  priority      Int         @default(100)
+  timeSlotId    String?     @map("time_slot_id")
+  ownerId       String      @map("owner_id")
+  createdAt     DateTime    @default(now()) @map("created_at")
+  updatedAt     DateTime    @updatedAt @map("updated_at")
+  users         users       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  time_slots    time_slots? @relation(fields: [timeSlotId], references: [id], onDelete: SetNull)
+  combo_items   combo_items[]
+
+  @@index([ownerId])
+  @@index([timeSlotId])
+  @@index([isActive, priority])
+}
+
+model combo_items {
+  id         String     @id @default(uuid())
+  comboId    String     @map("combo_id")
+  foodItemId String     @map("food_item_id")
+  quantity   Int        @default(1)
+  createdAt  DateTime   @default(now()) @map("created_at")
+  combos     combos     @relation(fields: [comboId], references: [id], onDelete: Cascade)
+  food_items food_items @relation(fields: [foodItemId], references: [id], onDelete: Cascade)
+
+  @@unique([comboId, foodItemId])
+  @@index([comboId])
+  @@index([foodItemId])
+}
+
+model otp_records {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  type      String
+  otp       String
+  expiresAt DateTime @map("expires_at")
+  verified  Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @default(now()) @map("updated_at")
+  users     users    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type])
+  @@index([expiresAt])
+}
+
+model user_contacts {
+  id                 String   @id
+  phoneNumber        String?  @map("phone_number")
+  whatsappNumber     String?  @map("whatsapp_number")
+  instagramLink      String?  @map("instagram_link")
+  showPhoneNumber    Boolean  @default(true) @map("show_phone_number")
+  showWhatsappNumber Boolean  @default(true) @map("show_whatsapp_number")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @map("updated_at")
+  userId             String   @unique @map("user_id")
+  users              users    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model user_profiles {
+  id            String        @id
+  hotelName     String?       @map("hotel_name")
+  address       String?
+  aboutUs       String?       @map("about_us")
+  googlemaplink String?
+  businessType  BusinessType? @map("business_type")
+  cuisineTypes  CuisineType[] @map("cuisine_types")
+  priceRange    PriceRange?   @map("price_range")
+  businessSize  BusinessSize? @map("business_size")
+  showAddItems  Boolean       @default(true) @map("show_add_items")
+  isTakeaway    Boolean       @default(false) @map("is_takeaway")
+  createdAt     DateTime      @default(now()) @map("created_at")
+  updatedAt     DateTime      @map("updated_at")
+  userId        String        @unique @map("user_id")
+  users         users         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model users {
+  id                   String                 @id
+  email                String                 @unique
+  password             String
+  subdomain            String?                @unique
+  createdAt            DateTime               @default(now())
+  updatedAt            DateTime
+  profileCompletion    Json?
+  isEmailVerified      Boolean                @default(false)
+  loginAttempts        Int                    @default(0)
+  lastLogin            DateTime?
+  lastFailedLogin      DateTime?
+  tempRegistrationData Json?
+  isActive             Boolean                @default(true) @map("is_active")
+  food_item_categories food_item_categories[]
+  food_items           food_items[]
+  combos               combos[]
+  time_slots           time_slots[]
+  user_contacts        user_contacts?
+  user_profiles        user_profiles?
+  otp_records          otp_records[]
+
+  @@index([subdomain])
+}
+
+model gallery {
+  id         String   @id @default(uuid())
+  img_name   String
+  img_link   String
+  created_at DateTime @default(now())
+  updated_at DateTime @default(now()) @updatedAt
+}
+
+enum FoodType {
+  veg
+  nonveg
+  vegan
+  jain
+  halal
+  mixed
+  other
+}
+
+enum BusinessSize {
+  small
+  medium
+  large
+  chain
+  franchise
+}
+
+enum BusinessType {
+  restaurant
+  fast_food
+  cafe
+  bakery
+  food_truck
+  fine_dining
+  casual_dining
+  quick_service
+  cloud_kitchen
+  bar
+  pub
+  juice_bar
+  ice_cream
+  sweet_shop
+}
+
+enum CuisineType {
+  indian
+  chinese
+  italian
+  mexican
+  thai
+  japanese
+  american
+  continental
+  south_indian
+  north_indian
+  punjabi
+  gujarati
+  bengali
+  street_food
+  desserts
+  multi_cuisine
+}
+
+enum PriceRange {
+  budget
+  mid_range
+  premium
+  luxury
+}

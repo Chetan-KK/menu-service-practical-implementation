@@ -1,0 +1,47 @@
+{
+  "name": "restronearme-menu-backend-service",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Menu backend service (customer-facing menu composition and settings)",
+  "main": "dist/index.js",
+  "scripts": {
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test:core-ownership": "tsx scripts/test-core-ownership.ts",
+    "test:catalog-ownership": "tsx scripts/test-catalog-ownership.ts",
+    "test:captain-public-ownership": "tsx scripts/test-captain-public-ownership.ts"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@prisma/client": "^6.17.1",
+    "bcryptjs": "^2.4.3",
+    "cloudinary": "^2.9.0",
+    "compression": "^1.7.4",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.1.4",
+    "helmet": "^7.1.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.1.0",
+    "nodemailer": "^6.9.7",
+    "winston": "^3.18.3"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/compression": "^1.8.1",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^4.17.23",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/multer": "^2.0.0",
+    "@types/node": "^22.15.30",
+    "@types/nodemailer": "^7.0.11",
+    "prisma": "^6.17.1",
+    "tsx": "^4.21.0",
+    "typescript": "^5.8.3"
+  }
+}
